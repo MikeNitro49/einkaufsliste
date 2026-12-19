@@ -75,6 +75,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .on .name{font-weight:600}
 .note{width:100%;margin-top:8px;border:0;outline:0;background:var(--card);border-radius:10px;padding:9px 12px;font:inherit;font-size:15px;color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
 .note::placeholder{color:var(--sub)}
+.grip{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;align-self:center;font-size:18px;line-height:1;letter-spacing:-2px;padding:8px 10px;border-radius:10px;background:var(--fill);color:var(--text);opacity:.65;cursor:grab}
+.sect.drop{outline:2.5px solid var(--accent);outline-offset:-2px;border-radius:18px}
+.ghost{position:fixed;z-index:40;pointer-events:none;box-shadow:0 12px 32px rgba(0,0,0,.35);opacity:.95;transform:scale(1.02)}
+.hint{font-size:13px;color:var(--sub,var(--text));opacity:.7;margin:2px 6px 12px;line-height:1.4}
 .del{color:var(--red);font-size:14px;font-weight:600;background:var(--fill);padding:6px 12px;border-radius:10px;align-self:center}
 
 /* Einkaufsansicht */
@@ -159,10 +163,16 @@ function set(id, patch){
 
 /* ---------- Katalog inkl. eigener Artikel ---------- */
 function catalog(){
-  const out = CATS.map(c => ({...c, list: c.items.map(n => ({id:idOf(n), name:n, custom:false})).filter(i => !rec(i.id).x)}));
+  const out = CATS.map(c => ({...c, list: []}));
+  const byId = Object.fromEntries(out.map(c => [c.id, c]));
+  CATS.forEach(c => c.items.forEach(n => {
+    const id = idOf(n), r = rec(id);
+    if (r.x) return;
+    (byId[r.cat] || byId[c.id]).list.push({id, name:n, custom:false});
+  }));
   for (const [id, r] of Object.entries(state.items)) {
     if (!r.name || r.x) continue;
-    const c = out.find(c => c.id === r.cat) || out[out.length-1];
+    const c = byId[r.cat] || out[out.length-1];
     c.list.push({id, name:r.name, custom:true});
   }
   out.forEach(c => c.list.sort((a,b)=>a.name.localeCompare(b.name,"de")));
@@ -174,7 +184,9 @@ const CHECK = '<svg viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="
 const todayStr = () => new Date().toLocaleDateString("de-CH",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 const selectedCount = () => Object.values(state.items).filter(r => r.s && !r.x).length;
 
+let drag = null, pendingRender = false;
 function render(){
+  if (drag && drag.moved){ pendingRender = true; return; }
   const app = $("#app"), cat = catalog(), n = selectedCount();
   $("#tabAll").classList.toggle("act", tab==="all");
   $("#tabShop").classList.toggle("act", tab==="shop");
@@ -201,19 +213,20 @@ function viewAll(cat, n){
     <button class="go" id="btnGo" ${n?"":"disabled"}><span>Einkauf ansehen</span><span>→</span></button>
     <div class="chips"><button class="chip" id="btnSync">☁︎ ${syncUrl?"Sync an":"Sync"}</button><button class="chip" id="btnHist">↺ Verlauf</button><button class="chip" id="btnAll">⇅ Alle auf/zu</button><button class="chip" id="btnEdit">${editMode?"✓ Fertig":"✎ Bearbeiten"}</button>${editMode?`<button class="chip" id="btnDeleted">Gelöschte</button>`:""}<button class="chip warn" id="btnClear" ${n?"":"disabled"}>Leeren</button></div></div>
     <label class="search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10 10l4 4"/></svg><input id="q" type="search" placeholder="Artikel suchen" value="${esc(query)}"></label>`;
+  if (editMode) h += `<p class="hint">Zum Verschieben ⋮⋮ auf eine andere Kategorie ziehen. Kurz antippen öffnet eine Auswahl.</p>`;
   for (const c of cat){
     const list = q ? c.list.filter(i => i.name.toLowerCase().includes(q)) : c.list;
     if (!list.length) continue;
     const open = q ? true : !!openCats[c.id];
     const sel = c.list.filter(i => rec(i.id).s).length;
-    h += `<section class="sect ${open?"open":""}" style="--h:${HUE[c.id]||140}"><div class="sh"><button class="chead" data-cat="${c.id}" aria-expanded="${open}">
+    h += `<section class="sect ${open?"open":""}" data-cid="${c.id}" style="--h:${HUE[c.id]||140}"><div class="sh"><button class="chead" data-cat="${c.id}" aria-expanded="${open}">
       <span class="ico">${c.icon}</span><span class="ctitle">${esc(c.name)}</span>${sel?`<span class="cnt">${sel}</span>`:""}<span class="chev">${CHEV}</span></button></div>`;
     if (open){
       h += `<div class="items">`;
       for (const i of list){
         const r = rec(i.id), on = !!r.s;
         if (editMode){
-          h += `<div class="row" data-id="${i.id}"><div class="body"><span class="name">${esc(i.name)}</span></div><button class="del" data-del="${i.id}">Entfernen</button></div>`;
+          h += `<div class="row" data-id="${i.id}"><button class="grip" data-grip="${i.id}" aria-label="Verschieben: ${esc(i.name)}">⋮⋮</button><div class="body"><span class="name">${esc(i.name)}</span></div><button class="del" data-del="${i.id}">Entfernen</button></div>`;
           continue;
         }
         h += `<div class="row ${on?"on":""}" data-id="${i.id}"><button class="chk" data-t="${i.id}" aria-label="${esc(i.name)}">${CHECK}</button>
@@ -407,6 +420,77 @@ document.addEventListener("input", e => {
 });
 $("#tabAll").onclick = () => { tab = "all"; window.scrollTo(0,0); render(); };
 $("#tabShop").onclick = () => { tab = "shop"; window.scrollTo(0,0); render(); };
+
+/* ---------- Verschieben (Drag & Drop) ---------- */
+function moveTo(id, catId){
+  const c = CATS.find(c => c.id === catId); if (!c) return;
+  set(id, {cat: catId});
+  render(); toast("„" + nameOf(id) + "“ → " + c.name);
+}
+function moveSheet(id){
+  const cur = (catalog().find(c => c.list.some(i => i.id === id)) || {}).id;
+  const s = sheet(`<h3>${esc(nameOf(id))} verschieben</h3><div class="list">` + CATS.map(c =>
+    `<div class="row" style="align-items:center"><div class="body"><span class="name">${c.icon} ${esc(c.name)}</span></div>${c.id===cur?`<span class="nt">Aktuell</span>`:`<button class="del" style="color:var(--accent)" data-to="${c.id}">Hierhin</button>`}</div>`).join("") +
+    `</div><button class="btn" id="no" style="margin-top:12px">Abbrechen</button>`);
+  s.querySelector(".sheet").style.maxHeight = "85vh"; s.querySelector(".sheet").style.overflowY = "auto";
+  s.querySelector("#no").onclick = () => s.remove();
+  s.querySelectorAll("[data-to]").forEach(b => b.onclick = () => { s.remove(); moveTo(id, b.dataset.to); });
+}
+function dropTarget(){
+  const el = document.elementFromPoint(drag.x, drag.y);
+  return el && el.closest ? el.closest(".sect[data-cid]") : null;
+}
+function updateTarget(){
+  const t = dropTarget();
+  if (drag.target && drag.target !== t) drag.target.classList.remove("drop");
+  if (t && t !== drag.target) t.classList.add("drop");
+  drag.target = t;
+}
+function dragTick(){
+  if (!drag || !drag.moved) return;
+  if (drag.y < 110) window.scrollBy(0, -9); else if (drag.y > innerHeight - 130) window.scrollBy(0, 9);
+  updateTarget();
+  drag.raf = requestAnimationFrame(dragTick);
+}
+function dragEnd(cancel){
+  const d = drag; if (!d) return;
+  cancelAnimationFrame(d.raf);
+  if (d.ghost) d.ghost.remove();
+  if (d.target) d.target.classList.remove("drop");
+  document.body.style.userSelect = "";
+  drag = null;
+  if (cancel){ if (d.moved) render(); return; }
+  if (!d.moved){ moveSheet(d.id); return; }
+  const cid = d.target && d.target.dataset.cid;
+  const from = (catalog().find(c => c.list.some(i => i.id === d.id)) || {}).id;
+  if (cid && cid !== from) moveTo(d.id, cid); else if (pendingRender || d.moved) { pendingRender = false; render(); }
+}
+document.addEventListener("pointerdown", e => {
+  const g = e.target.closest && e.target.closest("[data-grip]"); if (!g || drag) return;
+  e.preventDefault();
+  const row = g.closest(".row"), r = row.getBoundingClientRect();
+  drag = {id:g.dataset.grip, x0:e.clientX, y0:e.clientY, x:e.clientX, y:e.clientY, moved:false, row, ghost:null, target:null, pid:e.pointerId, offY:e.clientY - r.top, rect:r, raf:0};
+  try { g.setPointerCapture(e.pointerId); } catch(_){}
+});
+document.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  drag.x = e.clientX; drag.y = e.clientY;
+  if (!drag.moved){
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) return;
+    drag.moved = true;
+    const gh = drag.row.cloneNode(true); gh.classList.add("ghost");
+    gh.style.width = drag.rect.width + "px"; gh.style.left = drag.rect.left + "px";
+    document.body.appendChild(gh); drag.ghost = gh;
+    drag.row.style.opacity = ".35"; document.body.style.userSelect = "none";
+    drag.raf = requestAnimationFrame(dragTick);
+  }
+  e.preventDefault();
+  drag.ghost.style.top = (e.clientY - drag.offY) + "px";
+  updateTarget();
+});
+document.addEventListener("pointerup", e => { if (drag && e.pointerId === drag.pid) dragEnd(false); });
+document.addEventListener("pointercancel", e => { if (drag && e.pointerId === drag.pid) dragEnd(true); });
+document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-grip]")) e.preventDefault(); });
 
 /* ---------- Siri-Eingang (Kurzbefehl schreibt nach /inbox) ---------- */
 const doneInbox = new Set();
