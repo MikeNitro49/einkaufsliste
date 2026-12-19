@@ -146,9 +146,7 @@ const LS = "einkauf-v1", LS_SYNC = "einkauf-sync-url";
 let state = { items: {} };      // id -> {s:0|1, n:"", d:0|1, t:ms, name?, cat?, x?}
 let tab = "all", query = "", syncUrl = "";
 try { state = JSON.parse(localStorage.getItem(LS)) || state; } catch(e){}
-const DEFAULT_SYNC = "https://einkaufsliste-1bce9-default-rtdb.europe-west1.firebasedatabase.app";
 try { syncUrl = localStorage.getItem(LS_SYNC) || ""; } catch(e){}
-if (!syncUrl) syncUrl = DEFAULT_SYNC;
 const idOf = s => s.toLowerCase().replace(/[^a-z0-9äöüß]+/g,"-").replace(/^-|-$/g,"");
 const rec = id => state.items[id] || {};
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(state)); } catch(e){} };
