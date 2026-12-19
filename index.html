@@ -194,8 +194,8 @@ const saveOpen = () => { try { localStorage.setItem("einkauf-open", JSON.stringi
 
 function viewAll(cat, n){
   const q = query.trim().toLowerCase();
-  let h = `<div class="hero"><small>Einkaufsliste</small><h1 class="rounded">${n ? n + (n===1?" Artikel":" Artikel") + " auf dem Zettel" : "Was fehlt?"}</h1>
-    <p class="meta">${n ? "Bereit für den Einkauf" : "Kategorie öffnen und Artikel antippen"}</p>
+  let h = `<div class="hero"><h1 class="rounded">Einkaufsliste</h1>
+    <p class="meta">${n ? n + " Artikel auf dem Zettel" : "Kategorie öffnen und Artikel antippen"}</p>
     <button class="go" id="btnGo" ${n?"":"disabled"}><span>Einkauf ansehen</span><span>→</span></button>
     <div class="chips"><button class="chip" id="btnSync">☁︎ ${syncUrl?"Sync an":"Sync"}</button><button class="chip" id="btnHist">↺ Verlauf</button><button class="chip" id="btnAll">⇅ Alle auf/zu</button><button class="chip" id="btnEdit">${editMode?"✓ Fertig":"✎ Bearbeiten"}</button>${editMode?`<button class="chip" id="btnDeleted">Gelöschte</button>`:""}<button class="chip warn" id="btnClear" ${n?"":"disabled"}>Leeren</button></div></div>
     <label class="search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10 10l4 4"/></svg><input id="q" type="search" placeholder="Artikel suchen" value="${esc(query)}"></label>`;
