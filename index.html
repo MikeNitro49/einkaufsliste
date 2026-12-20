@@ -75,6 +75,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .on .name{font-weight:600}
 .note{width:100%;margin-top:8px;border:0;outline:0;background:var(--card);border-radius:10px;padding:9px 12px;font:inherit;font-size:15px;color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
 .note::placeholder{color:var(--sub)}
+.chip .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:#9CA3AF;vertical-align:1px}
+.chip[data-s=ok] .dot{background:#4ADE80}
+.chip[data-s=pend] .dot{background:#FBBF24}
+.chip[data-s=err] .dot{background:#F87171}
 .grip{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;align-self:center;font-size:18px;line-height:1;letter-spacing:-2px;padding:8px 10px;border-radius:10px;background:var(--fill);color:var(--text);opacity:.65;cursor:grab}
 .sect.drop{outline:2.5px solid var(--accent);outline-offset:-2px;border-radius:18px}
 .ghost{position:fixed;z-index:40;pointer-events:none;box-shadow:0 12px 32px rgba(0,0,0,.35);opacity:.95;transform:scale(1.02)}
@@ -127,18 +131,30 @@ select.field{appearance:none}
 <script>
 /* ---------- Stammdaten (bereinigt, nach Abteilungen) ---------- */
 const CATS = [
- {id:"obst", icon:"🍎", name:"Obst", items:["Ananas","Äpfel","Avocado","Bananen","Beeren (gemischt)","Birnen","Blaubeeren","Datteln (frisch oder gekühlt)","Erdbeeren","Granatapfel","Himbeeren","Ingwer","Kiwi","Limetten","Mandarinen","Mango","Maracuja","Melone","Nektarinen","Orangen","Pfirsich","Physalis","Rhabarber","Sharonfrucht","Trockenfrüchte","Wassermelone","Zitronen"]},
- {id:"gemuese", icon:"🥦", name:"Gemüse", items:["Artischocke","Aubergine","Babyspinat","Blaukraut (frisch)","Blumenkohl","Bohnen (frisch)","Brokkoli","Champignons","Chinakohl","Eisbergsalat","Feldsalat","Fenchel","Grüne Bohnen","Gurke","Karotten","Kartoffeln","Knoblauch","Kohlrabi","Kresse","Lauch","Lauchzwiebel","Mangold","Pak Choi","Paprika","Petersilienwurzel","Pilze","Radieschen","Rettich","Romanasalat","Rote Beete","Salat","Sauerkraut (frisch)","Spargel","Staudensellerie","Suppengemüse","Süsskartoffeln","Tomaten","Wirsing","Zucchini","Zuckerschoten","Zwiebeln"]},
- {id:"tk", icon:"🧊", name:"Tiefkühlprodukte", items:["Beyond Burger / Bällchen","Burger","Edamame","Eiscreme","Erbsen","Fisch (TK)","Früchte (TK)","Gemüse-Mix","Gnocchi (TK)","Kräuter (TK)","Kräuterbutter","Pizza","Pommes","Rahmspinat (TK)","Spinat (TK)"]},
- {id:"fleisch", icon:"🥩", name:"Fleisch, Fisch & Alternativen", items:["Aufschnitt","Bacon","Bratwürste","Bünderwurst","Calamari","Eier","Entenbrust","Fisch","Fischstäbchen","Fleischkäse","Geräucherter Lachs","Hackfleisch","Hamburger","Hähnchen","Lachs","Leberwurst","Putenschnitzel","Rind","Salami","Schinken","Schinkenspeck","Seitan","Shrimps","Steak","Sushi für Mittag","Tempeh","Tofu","Wienerle","Forelle"]},
- {id:"kuehl", icon:"🧀", name:"Kühlregal – Milch & pflanzliche Alternativen", items:["Appenzeller","Buttermilch","Butter","Camembert","Creme Fraîche","Feta","Frischer Gern","Frischkäse","Fruchtzwerge","Griechischer Joghurt","Hartkäse","Hüttenkäse","Joghurt","Kaffeesahne","Käse","Käsefondue","Kokosjoghurt","Kondensmilch","Lactosefreie Milch","Milch","Mozzarella","Parmesan","Pflanzenmilch (Mandel, Reis, Cashew, Erbse, Hafer)","Philadelphia","Protein-Pudding","Quark","Raclettekäse","Reibekäse","Sahne","Sauerrahm","Skyr","Sojajoghurt","Vanillepudding","Ziegenkäse"]},
+ {id:"obst", icon:"🍎", name:"Obst", items:["Ananas","Äpfel","Avocado","Bananen","Beeren (gemischt)","Birnen","Blaubeeren","Datteln (frisch oder gekühlt)","Erdbeeren","Granatapfel","Himbeeren","Kiwi","Limetten","Mandarinen","Mango","Maracuja","Melone","Nektarinen","Orangen","Pfirsich","Physalis","Rhabarber","Sharonfrucht","Wassermelone","Zitronen"]},
+ {id:"gemuese", icon:"🥦", name:"Gemüse", items:["Artischocke","Aubergine","Blaukraut (frisch)","Blumenkohl","Bohnen (frisch)","Brokkoli","Chinakohl","Fenchel","Grüne Bohnen","Gurke","Ingwer","Karotten","Kartoffeln","Knoblauch","Kohlrabi","Lauch","Lauchzwiebel","Mangold","Pak Choi","Paprika","Petersilienwurzel","Radieschen","Rettich","Rote Beete","Sauerkraut (frisch)","Spargel","Staudensellerie","Suppengemüse","Süsskartoffeln","Tomaten","Wirsing","Zucchini","Zuckerschoten","Zwiebeln"]},
+ {id:"kraeuter", icon:"🥬", name:"Salat, Pilze & frische Kräuter", items:["Babyspinat","Basilikumblätter","Champignons","Dill","Eisbergsalat","Feldsalat","Koriander","Kresse","Petersilie","Pilze","Romanasalat","Salat","Schnittschlauch"]},
  {id:"brot", icon:"🍞", name:"Bäckerei – Brot & Backwaren", items:["Blätterteig","Brot","Brötchen","Brötchen Burger","Ciabatta","Kipfeli","Knäckebrot","Pita-Brot","Toast","Wraps","Zwieback"]},
- {id:"trocken", icon:"🍚", name:"Getreide & Trockenwaren", items:["Couscous","Dinkelmehl","Gnocchi","Haferflocken","Hirse","Lasagneplatten","Mehl","Müsli für Maria","Nudeln","Quinoa","Reis","Risotto","Semmelbrösel","Suppeneinlage"]},
- {id:"sonst", icon:"🧂", name:"Beilagen, Öle, Gewürze, Sonstiges", items:["Agavendicksaft","Ahornsirup","Apfelessig","Artischocken (eingelegt)","Aufstriche","Backpulver","Balsamico","Basilikumblätter","Cayennepfeffer","Chiasamen","Curry","Dill","Essig","Gemüsebrühe","Gemüsefond","Gewürzgurken","Honig","Hühnerfond","Kardamom","Ketchup","Kichererbsen","Kidneybohnen","Knödel","Kokosmilch","Kokosöl","Kokosraspeln","Koriander","Kreuzkümmel","Leinsamen","Leinöl","Lorbeerblätter","Mais","Maisstärke","Mandelmus","Mandelsplitter","Meersalz","Meerrettich","Misopaste","Muskatnuss","Neutrales Öl","Nüsse (Pekannüsse, Studentenfutter, Walnüsse etc.)","Oliven","Olivenöl","Oregano","Paprikagewürz","Pesto","Petersilie","Pfeffer","Puddingpulver","Rinderfond","Rohkakao","Rosmarin","Rotkraut mit Apfel","Safran","Salz","Sauce Orange","Schnittschlauch","Senf","Sesamöl","Sojasoße","Süsser Senf","Tahinmus","Thymian","Tomatendosen (immer mind. 2 daheim)","Tomatenmark","Vanillezucker","Zimt","Zucker"]},
- {id:"getraenke", icon:"🥤", name:"Getränke", items:["Apfelsaft","Babytee","Café","Cafékapseln","Entkoffeinierter Kaffee","Früchtetee","Guten Abend Tee","Ingwer Tee","Kamillentee","Kindertee","Kräutertee","Mineralwasser","Multivitamin- / Orangensaft","Traubensaft"]},
- {id:"reinigung", icon:"🧼", name:"Reinigungsmittel", items:["Badreiniger","Citrussäure","Entkalker","Geschirrspülmittel","Glasreiniger","Glaskeramik Reiniger","Kernseife","Klarspüler","Küchenschwamm","Maschinen Reiniger","Natron","Soda","Spiritus","Spülmaschinen-Salz","Spülmaschinen-Tabs","Waschmittel","WC-Reiniger"]},
- {id:"kosmetik", icon:"🧴", name:"Kosmetik & Hygiene", items:["Binden","Haargel","Handseife","Klopapier","Kontaktlinsen","Kontaktlinsenflüssigkeit","Shampoo","Tampons","Taschentücher","Wattestäbchen","Windeln Baby","Zahnpasta","Zahnseide","Zewa"]},
- {id:"misc", icon:"🎁", name:"Sonstiges", items:["Brennpaste für Fondue","Destilliertes Wasser","Geschenkpapier / Folie","Kekse","Kuhbags","Müllbeutel","Palmendünger","Snacks Maria","Süsses für Betreuerinnen","Teelichter","Tulpen / Blumen"]}
+ {id:"fleisch", icon:"🥩", name:"Fleisch & Wurst", items:["Aufschnitt","Bacon","Bratwürste","Bünderwurst","Entenbrust","Fleischkäse","Hackfleisch","Hamburger","Hähnchen","Leberwurst","Putenschnitzel","Rind","Salami","Schinken","Schinkenspeck","Steak","Wienerle"]},
+ {id:"fisch", icon:"🐟", name:"Fisch & Meeresfrüchte", items:["Calamari","Fisch","Fischstäbchen","Forelle","Geräucherter Lachs","Lachs","Shrimps","Sushi für Mittag"]},
+ {id:"vegi", icon:"🌱", name:"Eier & vegetarische Alternativen", items:["Eier","Seitan","Tempeh","Tofu"]},
+ {id:"kuehl", icon:"🥛", name:"Milch, Joghurt & Desserts", items:["Buttermilch","Butter","Creme Fraîche","Frischer Gern","Fruchtzwerge","Griechischer Joghurt","Joghurt","Kaffeesahne","Kokosjoghurt","Kondensmilch","Lactosefreie Milch","Milch","Pflanzenmilch (Mandel, Reis, Cashew, Erbse, Hafer)","Protein-Pudding","Quark","Sahne","Sauerrahm","Skyr","Sojajoghurt","Vanillepudding"]},
+ {id:"kaese", icon:"🧀", name:"Käse", items:["Appenzeller","Camembert","Feta","Frischkäse","Hartkäse","Hüttenkäse","Käse","Käsefondue","Mozzarella","Parmesan","Philadelphia","Raclettekäse","Reibekäse","Ziegenkäse"]},
+ {id:"tk", icon:"🧊", name:"Tiefkühlprodukte", items:["Beyond Burger / Bällchen","Burger","Edamame","Eiscreme","Erbsen","Fisch (TK)","Früchte (TK)","Gemüse-Mix","Gnocchi (TK)","Kräuter (TK)","Kräuterbutter","Pizza","Pommes","Rahmspinat (TK)","Spinat (TK)"]},
+ {id:"trocken", icon:"🍚", name:"Nudeln, Reis & Getreide", items:["Couscous","Dinkelmehl","Gnocchi","Haferflocken","Hirse","Knödel","Lasagneplatten","Mehl","Müsli für Maria","Nudeln","Quinoa","Reis","Risotto","Semmelbrösel","Suppeneinlage"]},
+ {id:"konserven", icon:"🥫", name:"Konserven & Eingemachtes", items:["Artischocken (eingelegt)","Gewürzgurken","Kichererbsen","Kidneybohnen","Kokosmilch","Mais","Oliven","Rotkraut mit Apfel","Tomatendosen (immer mind. 2 daheim)","Tomatenmark"]},
+ {id:"oele", icon:"🫒", name:"Öle, Essig & Saucen", items:["Apfelessig","Balsamico","Essig","Kokosöl","Ketchup","Leinöl","Meerrettich","Misopaste","Neutrales Öl","Olivenöl","Pesto","Sauce Orange","Senf","Sesamöl","Sojasoße","Süsser Senf"]},
+ {id:"gewuerze", icon:"🧂", name:"Gewürze & Brühen", items:["Cayennepfeffer","Curry","Gemüsebrühe","Gemüsefond","Hühnerfond","Kardamom","Kreuzkümmel","Lorbeerblätter","Meersalz","Muskatnuss","Oregano","Paprikagewürz","Pfeffer","Rinderfond","Rosmarin","Safran","Salz","Thymian","Zimt"]},
+ {id:"aufstrich", icon:"🍯", name:"Aufstriche & Süssungsmittel", items:["Agavendicksaft","Ahornsirup","Aufstriche","Honig","Mandelmus","Tahinmus"]},
+ {id:"backen", icon:"🧁", name:"Backen & Süsses", items:["Backpulver","Kekse","Kokosraspeln","Maisstärke","Puddingpulver","Rohkakao","Snacks Maria","Süsses für Betreuerinnen","Vanillezucker","Zucker"]},
+ {id:"nuesse", icon:"🥜", name:"Nüsse, Samen & Trockenfrüchte", items:["Chiasamen","Leinsamen","Mandelsplitter","Nüsse (Pekannüsse, Studentenfutter, Walnüsse etc.)","Trockenfrüchte"]},
+ {id:"kaffee", icon:"☕", name:"Kaffee & Tee", items:["Café","Cafékapseln","Entkoffeinierter Kaffee","Früchtetee","Guten Abend Tee","Ingwer Tee","Kamillentee","Kräutertee"]},
+ {id:"getraenke", icon:"🥤", name:"Getränke", items:["Apfelsaft","Mineralwasser","Multivitamin- / Orangensaft","Traubensaft"]},
+ {id:"baby", icon:"👶", name:"Baby & Kind", items:["Babytee","Kindertee","Windeln Baby"]},
+ {id:"reinigung", icon:"🧼", name:"Reinigungsmittel", items:["Badreiniger","Citrussäure","Entkalker","Geschirrspülmittel","Glasreiniger","Glaskeramik Reiniger","Kernseife","Klarspüler","Maschinen Reiniger","Natron","Soda","Spiritus","Spülmaschinen-Salz","Spülmaschinen-Tabs","Waschmittel","WC-Reiniger"]},
+ {id:"haushalt", icon:"🏠", name:"Haushalt", items:["Brennpaste für Fondue","Destilliertes Wasser","Küchenschwamm","Müllbeutel","Teelichter","Zewa"]},
+ {id:"kosmetik", icon:"🧴", name:"Körperpflege & Hygiene", items:["Binden","Haargel","Handseife","Klopapier","Kontaktlinsen","Kontaktlinsenflüssigkeit","Shampoo","Tampons","Taschentücher","Wattestäbchen","Zahnpasta","Zahnseide"]},
+ {id:"misc", icon:"🎁", name:"Sonstiges", items:["Geschenkpapier / Folie","Kuhbags","Palmendünger","Tulpen / Blumen"]},
 ];
 
 /* ---------- State & Speicher ---------- */
@@ -153,10 +169,26 @@ const save = () => { try { localStorage.setItem(LS, JSON.stringify(state)); } ca
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
+const LS_DIRTY = "einkauf-dirty";
 const dirty = new Set(); let pushTimer;
+try { (JSON.parse(localStorage.getItem(LS_DIRTY)) || []).forEach(id => { if (state.items[id]) dirty.add(id); }); } catch(e){}
+const saveDirty = () => { try { localStorage.setItem(LS_DIRTY, JSON.stringify([...dirty])); } catch(e){} };
+let syncOk = null, syncErr = "", lastSync = 0;
+function syncInfo(){
+  if (!syncUrl) return {k:"off", t:"Sync aus"};
+  if (!navigator.onLine) return {k:"pend", t: dirty.size ? "Offline · " + dirty.size + " warten" : "Offline"};
+  if (syncOk === false) return {k:"err", t: syncErr === "auth" ? "Adresse prüfen" : "Keine Verbindung"};
+  if (dirty.size) return {k:"pend", t: dirty.size + " warten…"};
+  if (syncOk) return {k:"ok", t:"Synchronisiert"};
+  return {k:"pend", t:"Verbinde…"};
+}
+function updateSyncChip(){
+  const b = document.querySelector("#btnSync"); if (!b) return;
+  const i = syncInfo(); b.dataset.s = i.k; const sp = b.querySelector("span"); if (sp) sp.textContent = i.t;
+}
 function set(id, patch){
   state.items[id] = {...rec(id), ...patch, t: Date.now()};
-  save(); dirty.add(id); clearTimeout(pushTimer); pushTimer = setTimeout(push, 500);
+  save(); dirty.add(id); saveDirty(); updateSyncChip(); clearTimeout(pushTimer); pushTimer = setTimeout(push, 500);
 }
 
 /* ---------- Katalog inkl. eigener Artikel ---------- */
@@ -194,7 +226,7 @@ function render(){
   window.scrollTo(0, y);
 }
 
-const HUE = {obst:12, gemuese:140, tk:200, fleisch:355, kuehl:45, brot:30, trocken:70, sonst:95, getraenke:185, reinigung:220, kosmetik:300, misc:268};
+const HUE = {obst:12, gemuese:140, kraeuter:120, brot:30, fleisch:355, fisch:205, vegi:100, kuehl:45, kaese:50, tk:200, trocken:70, konserven:15, oele:80, gewuerze:25, aufstrich:38, backen:330, nuesse:35, kaffee:20, getraenke:185, baby:280, reinigung:220, haushalt:240, kosmetik:300, misc:268, sonst:95};
 const CHEV = '<svg viewBox="0 0 14 14" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l4 4 4-4"/></svg>';
 let editMode = false;
 let openCats = {};
@@ -209,7 +241,7 @@ function viewAll(cat, n){
   let h = `<div class="hero"><h1 class="rounded">Einkaufsliste</h1>
     <p class="meta">${n ? n + " Artikel auf dem Zettel" : "Kategorie öffnen und Artikel antippen"}</p>
     <button class="go" id="btnGo" ${n?"":"disabled"}><span>Einkauf ansehen</span><span>→</span></button>
-    <div class="chips"><button class="chip" id="btnSync">☁︎ ${syncUrl?"Sync an":"Sync"}</button><button class="chip" id="btnHist">↺ Verlauf</button><button class="chip" id="btnAll">⇅ Alle auf/zu</button><button class="chip" id="btnEdit">${editMode?"✓ Fertig":"✎ Bearbeiten"}</button>${editMode?`<button class="chip" id="btnDeleted">Gelöschte</button>`:""}<button class="chip warn" id="btnClear" ${n?"":"disabled"}>Leeren</button></div></div>
+    <div class="chips"><button class="chip" id="btnSync" data-s="${syncInfo().k}"><i class="dot"></i><span>${esc(syncInfo().t)}</span></button><button class="chip" id="btnHist">↺ Verlauf</button><button class="chip" id="btnAll">⇅ Alle auf/zu</button><button class="chip" id="btnEdit">${editMode?"✓ Fertig":"✎ Bearbeiten"}</button>${editMode?`<button class="chip" id="btnDeleted">Gelöschte</button>`:""}<button class="chip warn" id="btnClear" ${n?"":"disabled"}>Leeren</button></div></div>
     <label class="search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10 10l4 4"/></svg><input id="q" type="search" placeholder="Artikel suchen" value="${esc(query)}"></label>`;
   if (editMode) h += `<p class="hint">Zum Verschieben ⋮⋮ auf eine andere Kategorie ziehen. Kurz antippen öffnet eine Auswahl.</p>`;
   for (const c of cat){
@@ -366,13 +398,13 @@ function addItem(catId){
 function settings(){
   const s = sheet(`<h3>Sync zwischen den Handys</h3>
     <input class="field" id="u" placeholder="https://…firebasedatabase.app" value="${esc(syncUrl)}" autocapitalize="off" autocorrect="off">
-    <p>Ohne Adresse speichert jedes Handy nur für sich. Mit derselben Adresse auf beiden Handys sehen beide dieselbe Liste.</p>
+    <p>Status: ${esc(syncInfo().t)}${lastSync ? " · zuletzt " + new Date(lastSync).toLocaleTimeString("de-CH",{hour:"2-digit",minute:"2-digit"}) : ""}</p><p>Ohne Adresse speichert jedes Handy nur für sich. Mit derselben Adresse auf beiden Handys sehen beide dieselbe Liste.</p>
     <button class="btn" id="ok" style="margin:10px 0">Sichern</button><button class="btn" id="no">Abbrechen</button>`);
   s.querySelector("#no").onclick = () => s.remove();
   s.querySelector("#ok").onclick = () => {
     syncUrl = s.querySelector("#u").value.trim().replace(/\/+$/,"").replace(/\.json$/,"");
     try { localStorage.setItem(LS_SYNC, syncUrl); } catch(e){}
-    Object.keys(state.items).forEach(id => dirty.add(id));
+    Object.keys(state.items).forEach(id => dirty.add(id)); saveDirty(); syncOk = null;
     s.remove(); render(); push().then(pull);
   };
 }
@@ -558,19 +590,22 @@ async function pullInbox(){
 
 /* ---------- Sync (Firebase Realtime Database über REST) ---------- */
 async function push(){
-  if (!syncUrl || !dirty.size) return;
+  if (!syncUrl || !dirty.size) { updateSyncChip(); return; }
   const ids = [...dirty], body = {};
   ids.forEach(id => body[id] = state.items[id]);
   try {
     const r = await fetch(syncUrl + "/items.json", {method:"PATCH", body:JSON.stringify(body)});
-    if (r.ok) ids.forEach(id => dirty.delete(id));
-  } catch(e){}
+    if (r.ok){ ids.forEach(id => dirty.delete(id)); saveDirty(); syncOk = true; lastSync = Date.now(); }
+    else { syncOk = false; syncErr = (r.status === 401 || r.status === 403) ? "auth" : "net"; }
+  } catch(e){ syncOk = false; syncErr = "net"; }
+  updateSyncChip();
 }
 async function pull(){
   if (!syncUrl) return;
   try {
     const r = await fetch(syncUrl + "/items.json", {cache:"no-store"});
-    if (!r.ok) return;
+    if (!r.ok){ syncOk = false; syncErr = (r.status === 401 || r.status === 403) ? "auth" : "net"; updateSyncChip(); return; }
+    syncOk = true; lastSync = Date.now();
     const remote = await r.json() || {};
     let changed = false;
     for (const [id, rr] of Object.entries(remote)){
@@ -582,9 +617,13 @@ async function pull(){
       const a = document.activeElement;
       if (!(a && a.classList && a.classList.contains("note")) && !document.querySelector(".scrim")) render();
     }
-  } catch(e){}
+    updateSyncChip();
+  } catch(e){ syncOk = false; syncErr = "net"; updateSyncChip(); }
 }
-setInterval(() => { pull(); pullInbox(); }, 5000);
+setInterval(() => { if (dirty.size) push(); pull(); pullInbox(); }, 5000);
+window.addEventListener("online", () => { push(); pull(); pullInbox(); updateSyncChip(); });
+window.addEventListener("offline", updateSyncChip);
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 pullHistory();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { pull(); pullInbox(); } });
 
